@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FAUX3R — YOU HAVE BEEN WATCHED</title>
+  <link href="assets/css/fonts.css" rel="stylesheet">
+  <style>
+    :root{
+      --void:#020205;--abyss:#07070f;
+      --surface:rgba(255,255,255,0.036);--surface2:rgba(255,255,255,0.065);
+      --border:rgba(255,255,255,0.07);--border-red:rgba(255,0,60,0.22);
+      --red:#ff003c;--red-mid:#cc0030;--red-dark:rgba(255,0,60,0.15);
+      --green:#00ff87;--green-dim:rgba(0,255,135,0.12);
+      --purple:#7b00ff;--orange:#ff8c00;
+      --text:#ece9e0;--text-dim:rgba(236,233,224,0.52);--text-muted:rgba(236,233,224,0.22);
+      --mono:'Share Tech Mono',monospace;--display:'Orbitron',sans-serif;
+      --r8:8px;--r12:12px;--r16:16px;--r24:24px;
+    }
+    *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+    html{scroll-behavior:smooth;}
+    body{
+      background:var(--void);color:var(--text);
+      font-family:var(--mono);overflow-x:hidden;
+      min-height:100vh;cursor:none;
+    }
+
+    /* ── CUSTOM CURSOR ── */
+    #cur,#cur-ring{position:fixed;pointer-events:none;z-index:99999;border-radius:50%;transform:translate(-50%,-50%);}
+    #cur{width:8px;height:8px;background:var(--red);box-shadow:0 0 10px var(--red),0 0 25px rgba(255,0,60,.4);transition:width .2s,height .2s,background .2s,border .2s;}
+    #cur-ring{width:34px;height:34px;border:1px solid rgba(255,0,60,.45);transition:width .3s,height .3s;}
+    body.hovered #cur{width:20px;height:20px;background:transparent;border:2px solid var(--red);}
+    body.hovered #cur-ring{width:50px;height:50px;}
+
+    /* ── BACKGROUND BLOBS ── */
+    .blobs{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;}
+    .blob{position:absolute;border-radius:50%;filter:blur(90px);animation:bdrift 22s ease-in-out infinite;}
+    .b1{width:700px;height:700px;background:radial-gradient(circle,#ff003c,transparent 68%);top:-220px;left:-160px;opacity:.1;animation-duration:26s;}
+    .b2{width:580px;height:580px;background:radial-gradient(circle,#7b00ff,transparent 68%);top:38%;right:-180px;opacity:.09;animation-duration:32s;animation-delay:-12s;}
+    .b3{width:480px;height:480px;background:radial-gradient(circle,#00ff87,transparent 68%);bottom:-120px;left:28%;opacity:.055;animation-duration:20s;animation-delay:-6s;}
+    @keyframes bdrift{
+      0%,100%{transform:translate(0,0) scale(1);}
+      25%{transform:translate(55px,38px) scale(1.08);}
+      50%{transform:translate(-38px,75px) scale(0.93);}
+      75%{transform:translate(72px,-36px) scale(1.05);}
+    }
+
+    /* ── GRAIN ── */
+    .grain{position:fixed;inset:0;z-index:1;pointer-events:none;opacity:.03;
+      background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.78' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size:200px;
+    }
+
+    /* ── CANVAS ── */
+    #pc{position:fixed;inset:0;z-index:2;pointer-events:none;}
+
+    /* ── TOP GRADIENT BAR ── */
+    .tbar{position:fixed;top:0;left:0;right:0;z-index:1000;height:2px;
+      background:linear-gradient(90deg,transparent 0%,var(--red) 30%,var(--purple) 60%,var(--red) 85%,transparent 100%);
+      background-size:200%;animation:barslide 3s linear infinite;}
+    @keyframes barslide{to{background-position:200%;}}
+
+    /* ── NAV ── */
+    nav{position:fixed;top:0;left:0;right:0;z-index:900;
+      padding:18px 40px;display:flex;justify-content:space-between;align-items:center;
+      background:rgba(2,2,5,.72);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+      border-bottom:1px solid rgba(255,0,60,.1);}
+    .nav-logo{font-family:var(--display);font-weight:900;font-size:1.1rem;letter-spacing:.22em;
+      background:linear-gradient(130deg,#fff 20%,var(--red));-webkit-background-clip:text;
+      -webkit-text-fill-color:transparent;background-clip:text;}
+    .nav-right{display:flex;align-items:center;gap:16px;}
+    .status-pill{display:flex;align-items:center;gap:7px;padding:5px 14px;
+      border:1px solid rgba(255,0,60,.25);border-radius:100px;
+      font-size:.62rem;letter-spacing:.2em;color:var(--text-muted);text-transform:uppercase;}
+    .sdot{width:6px;height:6px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);
+      animation:sdot 1.6s ease-in-out infinite;}
+    @keyframes sdot{0%,100%{opacity:1;transform:scale(1);}50%{opacity:.35;transform:scale(.6);}}
+
+    /* ── HERO ── */
+    .hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;
+      justify-content:center;padding:130px 24px 80px;gap:0;position:relative;}
+
+    .badge{display:inline-flex;align-items:center;gap:8px;padding:6px 18px;
+      border:1px solid rgba(255,0,60,.3);border-radius:100px;
+      background:rgba(255,0,60,.05);font-size:.62rem;letter-spacing:.22em;
+      color:var(--red);text-transform:uppercase;margin-bottom:44px;
+      animation:badgep 2s ease-in-out infinite;}
+    @keyframes badgep{0%,100%{border-color:rgba(255,0,60,.3);box-shadow:none;}
+      50%{border-color:rgba(255,0,60,.7);box-shadow:0 0 22px rgba(255,0,60,.18);}}
+
+    /* skull */
+    .skull-wrap{position:relative;width:210px;height:210px;margin-bottom:44px;}
+    .skull-aura{position:absolute;inset:-50px;border-radius:50%;
+      background:radial-gradient(circle,rgba(255,0,60,.22) 0%,transparent 68%);
+      animation:aura 3.2s ease-in-out infinite;}
+    @keyframes aura{0%,100%{opacity:.6;transform:scale(1);}50%{opacity:1;transform:scale(1.12);}}
+    .skull-svg{width:100%;height:100%;animation:sfloat 5s ease-in-out infinite;
+      filter:drop-shadow(0 0 18px rgba(255,0,60,.55));}
+    @keyframes sfloat{0%,100%{transform:translateY(0) rotate(-.4deg);}50%{transform:translateY(-16px) rotate(.4deg);}}
+
+    /* title */
+    .hero-title{font-family:var(--display);font-weight:900;
+      font-size:clamp(4rem,14vw,10rem);line-height:.88;letter-spacing:-.02em;
+      text-align:center;position:relative;margin-bottom:26px;user-select:none;}
+    .hero-title .tl{
+      background:linear-gradient(140deg,#fff 10%,rgba(255,255,255,.75) 45%,var(--red) 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .hero-title::before,.hero-title::after{
+      content:attr(data-text);position:absolute;inset:0;
+      font-family:var(--display);font-weight:900;font-size:inherit;
+      letter-spacing:inherit;text-align:center;pointer-events:none;}
+    .hero-title::before{-webkit-text-fill-color:var(--red);
+      clip-path:polygon(0 0,100% 0,100% 32%,0 32%);animation:ga 4.5s infinite;}
+    .hero-title::after{-webkit-text-fill-color:var(--green);
+      clip-path:polygon(0 68%,100% 68%,100% 100%,0 100%);animation:gb 4.5s infinite;}
+    @keyframes ga{0%,88%,100%{transform:none;opacity:0;}
+      89%{transform:translate(-4px,1px);opacity:.9;}91%{transform:translate(4px,-1px);opacity:.7;}93%{transform:translate(-1px,2px);opacity:.8;}}
+    @keyframes gb{0%,88%,100%{transform:none;opacity:0;}
+      90%{transform:translate(4px,-1px);opacity:.8;}92%{transform:translate(-4px,1px);opacity:.6;}94%{transform:translate(1px,-2px);opacity:.7;}}
+
+    .hero-sub{font-size:clamp(.78rem,2vw,.98rem);color:var(--text-dim);
+      letter-spacing:.2em;text-transform:uppercase;text-align:center;
+      margin-bottom:36px;max-width:560px;line-height:1.8;}
+
+    /* info strip */
+    .info-strip{display:flex;align-items:center;gap:0;
+      background:var(--surface);border:1px solid var(--border-red);
+      border-radius:var(--r8);backdrop-filter:blur(12px);
+      overflow:hidden;margin-bottom:60px;font-size:.75rem;}
+    .is-cell{padding:12px 20px;display:flex;align-items:center;gap:10px;
+      border-right:1px solid var(--border-red);}
+    .is-cell:last-child{border-right:none;}
+    .is-lbl{color:var(--red);letter-spacing:.1em;font-size:.62rem;text-transform:uppercase;}
+    .is-val{color:var(--green);letter-spacing:.05em;}
+    @media(max-width:600px){.info-strip{flex-direction:column;}.is-cell{border-right:none;border-bottom:1px solid var(--border-red);width:100%;}}
+
+    .scroll-hint{display:flex;flex-direction:column;align-items:center;gap:7px;
+      font-size:.6rem;letter-spacing:.3em;color:var(--text-muted);text-transform:uppercase;
+      animation:shint 2.2s ease-in-out infinite;}
+    @keyframes shint{0%,100%{transform:translateY(0);opacity:.5;}50%{transform:translateY(8px);opacity:1;}}
+
+    /* ── SECTION WRAPPER ── */
+    .section{max-width:1200px;margin:0 auto;padding:60px 32px;}
+    @media(max-width:600px){.section{padding:40px 16px;}}
+
+    /* ── SECTION LABEL ── */
+    .sec-label{display:flex;align-items:center;gap:10px;
+      font-size:.62rem;letter-spacing:.3em;color:var(--text-muted);
+      text-transform:uppercase;margin-bottom:28px;}
+    .sec-label .sdot{width:5px;height:5px;}
+
+    /* ── GLASS CARD ── */
+    .card{background:var(--surface);border:1px solid var(--border);
+      border-radius:var(--r16);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+      padding:24px;position:relative;overflow:hidden;
+      transition:transform .3s ease,border-color .3s;}
+    .card::before{content:'';position:absolute;inset:0;border-radius:inherit;
+      background:linear-gradient(135deg,rgba(255,255,255,.045) 0%,transparent 55%);pointer-events:none;}
+    .card:hover{transform:translateY(-5px);border-color:var(--border-red);}
+
+    /* animated gradient border */
+    .card.glow-border::after{content:'';position:absolute;inset:0;border-radius:var(--r16);padding:1px;
+      background:linear-gradient(135deg,var(--red),var(--purple),var(--red));
+      background-size:200%;-webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+      -webkit-mask-composite:xor;mask-composite:exclude;
+      animation:gspin 4s linear infinite;opacity:.55;}
+    @keyframes gspin{to{background-position:200%;}}
+
+    /* ── BENTO GRID ── */
+    .bento{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;}
+    .c-term {grid-column:span 7;grid-row:span 2;}
+    .c-s1   {grid-column:span 5;}
+    .c-s2   {grid-column:span 5;}
+    .c-mini {grid-column:span 5;grid-row:span 2;display:flex;align-items:center;justify-content:center;}
+    .c-feed {grid-column:span 12;}
+    @media(max-width:860px){
+      .c-term,.c-s1,.c-s2,.c-mini,.c-feed{grid-column:span 12;grid-row:span 1;}
+    }
+
+    /* terminal */
+    .term-hdr{display:flex;align-items:center;gap:7px;
+      margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--border);}
+    .tb{width:12px;height:12px;border-radius:50%;}
+    .tb.r{background:#ff5f56;box-shadow:0 0 6px rgba(255,95,86,.5);}
+    .tb.y{background:#ffbd2e;box-shadow:0 0 6px rgba(255,189,46,.4);}
+    .tb.g{background:#27c93f;box-shadow:0 0 6px rgba(39,201,63,.4);}
+    .term-ttl{margin-left:auto;font-size:.6rem;color:var(--text-muted);letter-spacing:.12em;}
+    .term-body{font-size:.78rem;line-height:2.05;}
+    .tl-row{display:flex;gap:6px;flex-wrap:wrap;}
+    .tp{color:var(--red);white-space:nowrap;}
+    .tc{color:var(--green);}
+    .to{color:var(--text-dim);padding-left:14px;}
+    .tw{color:var(--orange);padding-left:14px;}
+    .td{color:var(--red);padding-left:14px;font-weight:bold;}
+    .tcur{display:inline-block;width:8px;height:1em;background:var(--green);
+      vertical-align:text-bottom;animation:blink .9s step-start infinite;}
+    @keyframes blink{50%{opacity:0;}}
+
+    /* stat card */
+    .s-lbl{font-size:.62rem;letter-spacing:.2em;text-transform:uppercase;
+      color:var(--text-muted);margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+    .s-lbl::before{content:'';width:14px;height:1px;background:var(--red);flex-shrink:0;}
+    .s-num{font-family:var(--display);font-size:clamp(2.2rem,5vw,3.8rem);font-weight:700;line-height:1;margin-bottom:8px;}
+    .s-num.r{color:var(--red);text-shadow:0 0 28px rgba(255,0,60,.4);}
+    .s-num.g{color:var(--green);text-shadow:0 0 28px rgba(0,255,135,.3);}
+    .s-sub{font-size:.68rem;color:var(--text-muted);}
+
+    /* feed */
+    .feed-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:10px;}
+    .fe{background:rgba(255,255,255,.025);border:1px solid var(--border);
+      border-radius:var(--r8);padding:12px 14px;
+      display:flex;gap:12px;font-size:.74rem;
+      transition:border-color .2s;animation:fes .3s ease-out both;}
+    @keyframes fes{from{opacity:0;transform:translateY(-5px);}}
+    .fe:hover{border-color:var(--border-red);}
+    .fe-ts{color:var(--text-muted);white-space:nowrap;font-size:.65rem;padding-top:2px;}
+    .fe-body{color:var(--text-dim);line-height:1.6;flex:1;}
+    .fe-body .hi{color:var(--green);}
+    .fe-body .re{color:var(--red);}
+    .fe-body .or{color:var(--orange);}
+    .fe-tag{align-self:flex-start;font-size:.56rem;letter-spacing:.1em;text-transform:uppercase;
+      padding:2px 8px;border-radius:100px;border:1px solid currentColor;flex-shrink:0;}
+    .fe-tag.b{color:var(--red);}
+    .fe-tag.h{color:var(--green);}
+    .fe-tag.w{color:var(--orange);}
+
+    /* ── SCORPION SECTION ── */
+    .scorp-section{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center;}
+    @media(max-width:680px){.scorp-section{grid-template-columns:1fr;}}
+    .scorp-svg{width:100%;max-width:360px;margin:auto;
+      filter:drop-shadow(0 0 28px rgba(0,255,135,.45));
+      animation:scorpf 4.2s ease-in-out infinite;}
+    @keyframes scorpf{
+      0%,100%{transform:translateY(0) rotate(-1deg);filter:drop-shadow(0 0 28px rgba(0,255,135,.45));}
+      50%{transform:translateY(-14px) rotate(1deg);filter:drop-shadow(0 0 52px rgba(0,255,135,.7));}}
+    .scorp-content h2{font-family:var(--display);font-size:clamp(1.3rem,3.5vw,2rem);
+      font-weight:700;letter-spacing:.05em;margin-bottom:16px;
+      background:linear-gradient(130deg,var(--green),rgba(0,255,135,.55));
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+    .scorp-content p{font-size:.86rem;line-height:2;color:var(--text-dim);margin-bottom:28px;}
+    .scorp-content p em{color:var(--green);font-style:normal;}
+    .cap-list{display:flex;flex-direction:column;gap:8px;}
+    .cap{display:flex;align-items:center;gap:12px;padding:11px 14px;
+      background:rgba(0,255,135,.028);border:1px solid rgba(0,255,135,.08);
+      border-radius:var(--r8);font-size:.78rem;color:var(--text-dim);
+      transition:background .2s,border-color .2s;}
+    .cap:hover{background:rgba(0,255,135,.06);border-color:rgba(0,255,135,.22);}
+    .cap em{color:var(--green);font-style:normal;}
+
+    /* ── FOOTER ── */
+    .foot{border-top:1px solid var(--border);padding:28px 32px;
+      max-width:1200px;margin:0 auto;
+      display:flex;justify-content:space-between;align-items:center;
+      flex-wrap:wrap;gap:14px;}
+    .foot-logo{font-family:var(--display);font-size:.75rem;letter-spacing:.28em;color:var(--text-muted);}
+    .foot-logo span{color:var(--red);}
+    .foot-copy{font-size:.6rem;color:var(--text-muted);letter-spacing:.14em;}
+    @media(max-width:600px){.foot{flex-direction:column;text-align:center;}}
+
+    /* ── REVEAL ── */
+    .reveal{opacity:0;transform:translateY(32px);transition:opacity .85s ease,transform .85s ease;}
+    .reveal.on{opacity:1;transform:none;}
+
+    /* ── SCARE ── */
+    #scare{position:fixed;inset:0;z-index:99999;background:rgba(2,2,5,.97);
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;
+      opacity:0;pointer-events:none;transition:opacity .04s;}
+    #scare.on{opacity:1;pointer-events:all;}
+    #scare-svg{width:clamp(130px,32vw,260px);
+      filter:drop-shadow(0 0 40px var(--red));
+      animation:shake .07s infinite;}
+    @keyframes shake{
+      0%{transform:translate(-3px,2px) rotate(-1deg);}
+      25%{transform:translate(3px,-2px) rotate(1deg);}
+      50%{transform:translate(-2px,3px) rotate(-.5deg);}
+      75%{transform:translate(2px,-3px) rotate(.5deg);}
+    }
+    #scare-txt{font-family:var(--display);font-size:clamp(1.1rem,4vw,2.4rem);
+      font-weight:900;color:var(--red);letter-spacing:.1em;
+      text-shadow:0 0 40px var(--red);text-align:center;animation:shake .07s infinite;}
+
+    /* ── CORNER EYES ── */
+    .eye{position:fixed;z-index:500;pointer-events:none;width:46px;height:46px;
+      animation:elurk 7s ease-in-out infinite;}
+    .eye.tl{top:62px;left:14px;}
+    .eye.br{bottom:18px;right:14px;animation-delay:-3.5s;}
+    @keyframes elurk{0%,100%{opacity:.35;transform:scale(1);}50%{opacity:.85;transform:scale(1.18) rotate(9deg);}}
+  </style>
+</head>
+<body>
+<div id="cur"></div>
+<div id="cur-ring"></div>
+
+<div class="blobs"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div class="grain"></div>
+<canvas id="pc"></canvas>
+<div class="tbar"></div>
+
+<!-- SCARE -->
+<div id="scare">
+  <svg id="scare-svg" viewBox="0 0 200 230" fill="none">
+    <ellipse cx="100" cy="92" rx="74" ry="80" fill="#120000"/>
+    <ellipse cx="100" cy="92" rx="70" ry="76" fill="#1c0000" stroke="#ff003c" stroke-width=".8" opacity=".7"/>
+    <path d="M100 14 L93 52 L108 72 L97 94" stroke="#ff003c" stroke-width="1.5" fill="none" opacity=".6"/>
+    <path d="M64 28 L72 56 L62 70" stroke="#8b0000" stroke-width="1" fill="none" opacity=".4"/>
+    <path d="M136 26 L128 58 L140 72" stroke="#8b0000" stroke-width="1" fill="none" opacity=".4"/>
+    <ellipse cx="67" cy="86" rx="23" ry="26" fill="#000"/>
+    <ellipse cx="133" cy="86" rx="23" ry="26" fill="#000"/>
+    <ellipse cx="67" cy="86" rx="14" ry="16" fill="#ff003c" opacity=".95"/>
+    <ellipse cx="133" cy="86" rx="14" ry="16" fill="#ff003c" opacity=".95"/>
+    <ellipse cx="67" cy="86" rx="6" ry="7" fill="#000"/>
+    <ellipse cx="133" cy="86" rx="6" ry="7" fill="#000"/>
+    <path d="M36 143 Q100 196 164 143" stroke="#cc0020" stroke-width="1.8" fill="none" opacity=".7"/>
+    <rect x="56" y="156" width="14" height="30" rx="4" fill="#0f0000" stroke="#ff003c" stroke-width="1.2"/>
+    <rect x="77" y="153" width="15" height="35" rx="4" fill="#0f0000" stroke="#ff003c" stroke-width="1.2"/>
+    <rect x="100" y="153" width="15" height="35" rx="4" fill="#0f0000" stroke="#ff003c" stroke-width="1.2"/>
+    <rect x="122" y="156" width="14" height="30" rx="4" fill="#0f0000" stroke="#ff003c" stroke-width="1.2"/>
+    <path d="M63 186 Q62 202 64 214" stroke="#cc0020" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <path d="M107 186 Q108 200 107 212" stroke="#cc0020" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  </svg>
+  <div id="scare-txt">⚠ YOUR SOUL IS MINE ⚠</div>
+</div>
+
+<!-- Corner eyes -->
+<svg class="eye tl" viewBox="0 0 60 40"><ellipse cx="30" cy="20" rx="28" ry="17" fill="#0d0000" stroke="#cc0000" stroke-width="1.5"/><ellipse cx="30" cy="20" rx="11" ry="11" fill="#cc0000"/><ellipse cx="30" cy="20" rx="5" ry="5" fill="#000"/><ellipse cx="27" cy="17" rx="1.5" ry="1.5" fill="#fff" opacity=".45"/></svg>
+<svg class="eye br" viewBox="0 0 60 40"><ellipse cx="30" cy="20" rx="28" ry="17" fill="#0d0000" stroke="#cc0000" stroke-width="1.5"/><ellipse cx="30" cy="20" rx="11" ry="11" fill="#cc0000"/><ellipse cx="30" cy="20" rx="5" ry="5" fill="#000"/><ellipse cx="27" cy="17" rx="1.5" ry="1.5" fill="#fff" opacity=".45"/></svg>
+
+<div style="position:relative;z-index:10;">
+  <!-- NAV -->
+  <nav>
+    <div class="nav-logo">FAUX3R</div>
+    <div class="nav-right">
+      <div class="status-pill"><div class="sdot"></div>GHOST PROTOCOL ACTIVE</div>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="badge"><div class="sdot"></div>⚠ UNAUTHORIZED ACCESS DETECTED — SESSION LOGGED</div>
+
+    <!-- SKULL -->
+    <div class="skull-wrap">
+      <div class="skull-aura"></div>
+      <svg class="skull-svg" viewBox="0 0 200 230" fill="none">
+        <ellipse cx="100" cy="93" rx="74" ry="80" fill="#120000"/>
+        <ellipse cx="100" cy="93" rx="70" ry="76" fill="#1c0000" stroke="#ff003c" stroke-width=".7" opacity=".8"/>
+        <!-- sheen -->
+        <ellipse cx="78" cy="68" rx="32" ry="38" fill="rgba(255,255,255,0.018)"/>
+        <!-- cracks -->
+        <path d="M100 17 L94 54 L109 73 L97 95 L103 112" stroke="#ff003c" stroke-width="1.3" fill="none" opacity=".5"/>
+        <path d="M94 54 L84 63 L77 73" stroke="#8b0000" stroke-width=".9" fill="none" opacity=".4"/>
+        <path d="M63 29 L72 57 L62 72" stroke="#8b0000" stroke-width=".8" fill="none" opacity=".35"/>
+        <path d="M137 27 L128 59 L140 73" stroke="#8b0000" stroke-width=".8" fill="none" opacity=".35"/>
+        <!-- sockets -->
+        <ellipse cx="67" cy="88" rx="23" ry="26" fill="#000"/>
+        <ellipse cx="133" cy="88" rx="23" ry="26" fill="#000"/>
+        <ellipse cx="67" cy="88" rx="21" ry="24" fill="#0b0000" stroke="#ff003c" stroke-width=".5" opacity=".35"/>
+        <ellipse cx="133" cy="88" rx="21" ry="24" fill="#0b0000" stroke="#ff003c" stroke-width=".5" opacity=".35"/>
+        <!-- animated eyes -->
+        <ellipse cx="67" cy="88" rx="13" ry="15" fill="#cc0028" opacity=".88">
+          <animate attributeName="opacity" values=".88;.38;.88" dur="2.6s" repeatCount="indefinite"/>
+          <animate attributeName="rx" values="13;10;13" dur="2.6s" repeatCount="indefinite"/>
+        </ellipse>
+        <ellipse cx="133" cy="88" rx="13" ry="15" fill="#cc0028" opacity=".88">
+          <animate attributeName="opacity" values=".88;.38;.88" dur="2.6s" begin=".6s" repeatCount="indefinite"/>
+          <animate attributeName="rx" values="13;10;13" dur="2.6s" begin=".6s" repeatCount="indefinite"/>
+        </ellipse>
+        <ellipse cx="67" cy="88" rx="5" ry="6" fill="#000" opacity=".9"/>
+        <ellipse cx="133" cy="88" rx="5" ry="6" fill="#000" opacity=".9"/>
+        <!-- glints -->
+        <ellipse cx="64" cy="83" rx="2" ry="1.8" fill="rgba(255,255,255,0.14)"/>
+        <ellipse cx="130" cy="83" rx="2" ry="1.8" fill="rgba(255,255,255,0.14)"/>
+        <!-- nose -->
+        <path d="M92 116 L100 130 L108 116 Q100 111 92 116Z" fill="#000"/>
+        <!-- jaw line -->
+        <path d="M35 146 Q100 200 165 146" stroke="#cc0028" stroke-width="1.6" fill="none" opacity=".65"/>
+        <!-- teeth -->
+        <rect x="56" y="158" width="14" height="30" rx="4" fill="#0f0000" stroke="#ff003c" stroke-width="1.1"/>
+        <rect x="77" y="155" width="15" height="35" rx="4" fill="#0f0000" stroke="#ff003c" stroke-width="1.1"/>
+        <rect x="100" y="155" width="15" height="35" rx="4" fill="#0f0000" stroke="#ff003c" stroke-width="1.1"/>
+        <rect x="122" y="158" width="14" height="30" rx="4" fill="#0f0000" stroke="#ff003c" stroke-width="1.1"/>
+        <!-- blood -->
+        <path d="M63 188 Q62 202 65 213" stroke="#cc0028" stroke-width="2.5" stroke-linecap="round" fill="none">
+          <animate attributeName="d" values="M63 188 Q62 202 65 213;M63 188 Q62 204 65 216;M63 188 Q62 202 65 213" dur="3.2s" repeatCount="indefinite"/>
+        </path>
+        <path d="M84 191 Q83 205 85 215" stroke="#8b0000" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <path d="M108 191 Q109 205 108 214" stroke="#cc0028" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <circle cx="65" cy="215" r="3.5" fill="#cc0028" opacity=".8">
+          <animate attributeName="r" values="3.5;4.8;3.5" dur="3.2s" repeatCount="indefinite"/>
+        </circle>
+      </svg>
+    </div>
+
+    <h1 class="hero-title" data-text="FAUX3R"><span class="tl">FAUX3R</span></h1>
+    <p class="hero-sub">We were here before you arrived.<br>We will remain long after you leave.</p>
+
+    <div class="info-strip">
+      <div class="is-cell"><span class="is-lbl">Target IP</span><span class="is-val" id="ip-v">RESOLVING...</span></div>
+      <div class="is-cell"><span class="is-lbl">Browser</span><span class="is-val" id="ua-v">SCANNING...</span></div>
+      <div class="is-cell"><span class="is-lbl">Status</span><span class="is-val" style="color:var(--red)">COMPROMISED</span></div>
+    </div>
+
+    <div class="scroll-hint">
+      <span>DESCEND FURTHER</span>
+      <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 2v10M3 8l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </div>
+  </section>
+
+  <!-- BENTO -->
+  <div class="section reveal">
+    <div class="sec-label"><div class="sdot"></div>OPERATIONS CONSOLE</div>
+    <div class="bento">
+
+      <!-- TERMINAL -->
+      <div class="card glow-border c-term">
+        <div class="term-hdr">
+          <div class="tb r"></div><div class="tb y"></div><div class="tb g"></div>
+          <span class="term-ttl">root@faux3r — phantom_shell v4.1.0</span>
+        </div>
+        <div class="term-body" id="term-out"></div>
+      </div>
+
+      <!-- STAT: BREACHES -->
+      <div class="card c-s1">
+        <div class="s-lbl">Systems Breached</div>
+        <div class="s-num r" id="st1">0</div>
+        <div class="s-sub">across 47 nations</div>
+      </div>
+
+      <!-- STAT: DATA -->
+      <div class="card c-s2">
+        <div class="s-lbl">Data Exfiltrated</div>
+        <div class="s-num g" id="st2">0 TB</div>
+        <div class="s-sub">and counting, in silence</div>
+      </div>
+
+      <!-- MINI SCORPION -->
+      <div class="card c-mini">
+        <svg viewBox="0 0 260 260" fill="none" style="width:88%;max-width:210px;filter:drop-shadow(0 0 14px rgba(0,255,135,.5))">
+          <ellipse cx="130" cy="145" rx="27" ry="21" fill="#001608" stroke="#00ff87" stroke-width="1.5"/>
+          <ellipse cx="130" cy="118" rx="23" ry="17" fill="#001608" stroke="#00dd70" stroke-width="1.5"/>
+          <ellipse cx="130" cy="95" rx="20" ry="14" fill="#001608" stroke="#00cc60" stroke-width="1.5"/>
+          <ellipse cx="130" cy="74" rx="18" ry="14" fill="#001608" stroke="#00ff87" stroke-width="2"/>
+          <circle cx="122" cy="70" r="4" fill="#00ff87"/><circle cx="122" cy="70" r="1.5" fill="#000"/>
+          <circle cx="138" cy="70" r="4" fill="#00ff87"/><circle cx="138" cy="70" r="1.5" fill="#000"/>
+          <path d="M112 80 C90 70 75 55 65 45" stroke="#00ff87" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M65 45 C55 38 48 42 50 50" stroke="#00cc60" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M65 45 C60 35 55 38 58 46" stroke="#00cc60" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M148 80 C170 70 185 55 195 45" stroke="#00ff87" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M195 45 C205 38 212 42 210 50" stroke="#00cc60" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M195 45 C200 35 205 38 202 46" stroke="#00cc60" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M115 98 C90 85 75 90 60 82" stroke="#009940" stroke-width="1.8" fill="none"/><path d="M115 110 C88 100 72 108 58 102" stroke="#009940" stroke-width="1.8" fill="none"/>
+          <path d="M115 122 C88 116 70 126 55 122" stroke="#009940" stroke-width="1.8" fill="none"/><path d="M115 134 C88 132 72 144 58 142" stroke="#009940" stroke-width="1.8" fill="none"/>
+          <path d="M145 98 C170 85 185 90 200 82" stroke="#009940" stroke-width="1.8" fill="none"/><path d="M145 110 C172 100 188 108 202 102" stroke="#009940" stroke-width="1.8" fill="none"/>
+          <path d="M145 122 C172 116 190 126 205 122" stroke="#009940" stroke-width="1.8" fill="none"/><path d="M145 134 C172 132 188 144 202 142" stroke="#009940" stroke-width="1.8" fill="none"/>
+          <ellipse cx="130" cy="170" rx="20" ry="14" fill="#001608" stroke="#00dd70" stroke-width="1.5"/>
+          <ellipse cx="130" cy="192" rx="16" ry="12" fill="#001608" stroke="#00cc60" stroke-width="1.5"/>
+          <ellipse cx="130" cy="211" rx="12" ry="10" fill="#001608" stroke="#00aa48" stroke-width="1.5"/>
+          <path d="M130 221 C130 230 150 238 165 232 C180 226 185 210 175 200" stroke="#00ff87" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M175 200 C170 190 178 183 183 175 L188 163" stroke="#00ff87" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <circle cx="188" cy="160" r="5" fill="#00ff87" opacity=".9"><animate attributeName="opacity" values=".9;.4;.9" dur="1.6s" repeatCount="indefinite"/></circle>
+        </svg>
+      </div>
+
+      <!-- LIVE FEED -->
+      <div class="card c-feed" style="padding:18px 22px;">
+        <div class="sec-label" style="margin-bottom:12px;"><div class="sdot"></div>LIVE INTRUSION FEED<span style="margin-left:auto;color:var(--text-muted);font-size:.58rem;">REAL-TIME</span></div>
+        <div class="feed-grid" id="feed-grid"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SCORPION -->
+  <div class="section reveal" style="padding-top:20px;">
+    <div class="sec-label"><div class="sdot"></div>CAPABILITIES</div>
+    <div class="scorp-section">
+      <div>
+        <svg class="scorp-svg" viewBox="0 0 260 260" fill="none">
+          <ellipse cx="130" cy="145" rx="30" ry="24" fill="#001608" stroke="#00ff87" stroke-width="1.8"/>
+          <ellipse cx="130" cy="116" rx="26" ry="20" fill="#001608" stroke="#00ee7a" stroke-width="1.8"/>
+          <ellipse cx="130" cy="92" rx="22" ry="17" fill="#001608" stroke="#00dd70" stroke-width="1.8"/>
+          <ellipse cx="130" cy="71" rx="20" ry="16" fill="#001608" stroke="#00ff87" stroke-width="2"/>
+          <path d="M115 65 Q130 58 145 65" stroke="#00ff87" stroke-width="1" fill="none" opacity=".5"/>
+          <circle cx="120" cy="68" r="5" fill="#00ff87"/><circle cx="120" cy="68" r="2" fill="#000"/>
+          <circle cx="140" cy="68" r="5" fill="#00ff87"/><circle cx="140" cy="68" r="2" fill="#000"/>
+          <circle cx="117" cy="65" r="1.5" fill="#fff" opacity=".25"/><circle cx="137" cy="65" r="1.5" fill="#fff" opacity=".25"/>
+          <!-- pincers -->
+          <path d="M110 78 C86 65 70 50 58 38" stroke="#00ff87" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path d="M58 38 C46 28 38 34 41 44" stroke="#00cc60" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M58 38 C52 26 46 30 50 40" stroke="#00cc60" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M150 78 C174 65 190 50 202 38" stroke="#00ff87" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <path d="M202 38 C214 28 222 34 219 44" stroke="#00cc60" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M202 38 C208 26 214 30 210 40" stroke="#00cc60" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <!-- legs -->
+          <path d="M112 94 C85 80 68 86 50 76" stroke="#006e28" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M112 107 C84 96 66 104 48 98" stroke="#006e28" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M112 120 C84 112 66 122 48 118" stroke="#006e28" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M112 133 C84 128 66 140 48 136" stroke="#006e28" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M148 94 C175 80 192 86 210 76" stroke="#006e28" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M148 107 C176 96 194 104 212 98" stroke="#006e28" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M148 120 C176 112 194 122 212 118" stroke="#006e28" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M148 133 C176 128 194 140 212 136" stroke="#006e28" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <!-- tail -->
+          <ellipse cx="130" cy="169" rx="22" ry="16" fill="#001608" stroke="#00ee7a" stroke-width="1.8"/>
+          <ellipse cx="130" cy="191" rx="18" ry="14" fill="#001608" stroke="#00dd70" stroke-width="1.8"/>
+          <ellipse cx="130" cy="210" rx="14" ry="11" fill="#001608" stroke="#00bb58" stroke-width="1.8"/>
+          <path d="M130 221 C130 234 154 242 172 235 C190 228 196 210 184 198" stroke="#00ff87" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M184 198 C178 186 188 178 194 167 L200 152" stroke="#00ff87" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          <circle cx="200" cy="149" r="6" fill="#00ff87" opacity=".9">
+            <animate attributeName="r" values="6;9;6" dur="2s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values=".9;.45;.9" dur="2s" repeatCount="indefinite"/>
+          </circle>
+          <path d="M200 155 Q199 168 201 175" stroke="#00ff87" stroke-width="2" fill="none" opacity=".45" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="scorp-content">
+        <h2>VENOMOUS BY DESIGN</h2>
+        <p><em>FAUX3R</em> operates in every subnet, every shadow of the network. Our implants are <em>invisible to conventional scanners</em> — carved into firmware, living between clock cycles.</p>
+        <p>Every credential you type is <em>mirrored</em>. Every camera in range is <em>a window we look through</em>. There is no firewall thick enough. There is no encryption we haven't broken.</p>
+        <div class="cap-list">
+          <div class="cap">◈ &nbsp;<em>Kernel-level rootkit</em> — survives reboots and firmware reflashes</div>
+          <div class="cap">◈ &nbsp;<em>RAM scraping</em> — extracts keys, tokens and plaintext from memory</div>
+          <div class="cap">◈ &nbsp;<em>Covert exfiltration</em> — tunnels data via DNS, ICMP &amp; steganography</div>
+          <div class="cap">◈ &nbsp;<em>Zero-day arsenal</em> — 214 unpatched exploits, weaponised and ready</div>
+          <div class="cap">◈ &nbsp;<em>Identity synthesis</em> — ghost personas built from stolen biometrics</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <div class="foot-logo"><span>FAUX3R</span> — GHOST PROTOCOL</div>
+    <div class="foot-copy">ALL SESSIONS MONITORED &nbsp;·&nbsp; YOUR DATA HAS BEEN ARCHIVED &nbsp;·&nbsp; {{ NO ESCAPE }}</div>
+  </footer>
+</div>
+
+<script>
+/* ── CURSOR ────────────────────────────────────────── */
+const cur=document.getElementById('cur'),ring=document.getElementById('cur-ring');
+let mx=-100,my=-100,rx=-100,ry=-100;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+(function tc(){rx+=(mx-rx)*.14;ry+=(my-ry)*.14;
+  cur.style.cssText+=`left:${mx}px;top:${my}px;`;
+  ring.style.cssText+=`left:${rx}px;top:${ry}px;`;
+  requestAnimationFrame(tc);})();
+document.querySelectorAll('a,button,.card,.cap').forEach(el=>{
+  el.addEventListener('mouseenter',()=>document.body.classList.add('hovered'));
+  el.addEventListener('mouseleave',()=>document.body.classList.remove('hovered'));
+});
+
+/* ── PARTICLE CONSTELLATION ─────────────────────────── */
+(()=>{
+  const cv=document.getElementById('pc'),ctx=cv.getContext('2d');
+  let W,H,pmx=0,pmy=0;
+  const N=70;let ps=[];
+  function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
+  resize();addEventListener('resize',resize);
+  addEventListener('mousemove',e=>{pmx=e.clientX;pmy=e.clientY;});
+  class P{
+    constructor(){this.reset();}
+    reset(){this.x=Math.random()*W;this.y=Math.random()*H;
+      this.vx=(Math.random()-.5)*.45;this.vy=(Math.random()-.5)*.45;
+      this.r=Math.random()*1.6+.4;this.col=Math.random()>.18?'#00ff87':'#ff003c';}
+    update(){
+      const dx=pmx-this.x,dy=pmy-this.y,d=Math.hypot(dx,dy);
+      if(d<130){this.vx-=dx/d*.07;this.vy-=dy/d*.07;}
+      this.vx*=.978;this.vy*=.978;this.x+=this.vx;this.y+=this.vy;
+      if(this.x<0)this.x=W;if(this.x>W)this.x=0;
+      if(this.y<0)this.y=H;if(this.y>H)this.y=0;
+    }
+    draw(){ctx.beginPath();ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+      ctx.fillStyle=this.col;ctx.shadowBlur=8;ctx.shadowColor=this.col;ctx.fill();ctx.shadowBlur=0;}
+  }
+  for(let i=0;i<N;i++)ps.push(new P());
+  function loop(){
+    ctx.clearRect(0,0,W,H);
+    for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){
+      const dx=ps[i].x-ps[j].x,dy=ps[i].y-ps[j].y,d=Math.hypot(dx,dy);
+      if(d<140){const a=(1-d/140)*.16;
+        ctx.strokeStyle=ps[i].col==='#ff003c'||ps[j].col==='#ff003c'
+          ?`rgba(255,0,60,${a})`:`rgba(0,255,135,${a})`;
+        ctx.lineWidth=.55;ctx.beginPath();ctx.moveTo(ps[i].x,ps[i].y);ctx.lineTo(ps[j].x,ps[j].y);ctx.stroke();}
+    }
+    ps.forEach(p=>{p.update();p.draw();});
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+
+/* ── IP / UA ──────────────────────────────────────── */
+(()=>{
+  const ipEl=document.getElementById('ip-v'),uaEl=document.getElementById('ua-v');
+  const ua=navigator.userAgent;
+  let b='UNKNOWN';
+  if(/Firefox/.test(ua))b='FIREFOX';else if(/Edg/.test(ua))b='EDGE';
+  else if(/Chrome/.test(ua))b='CHROME';else if(/Safari/.test(ua))b='SAFARI';
+  const ip=`${Math.floor(Math.random()*220+2)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*253+1)}`;
+  let i=0;const iv=setInterval(()=>{ipEl.textContent=ip.substring(0,++i);if(i>=ip.length)clearInterval(iv);},55);
+  uaEl.textContent=b;
+})();
+
+/* ── TERMINAL ─────────────────────────────────────── */
+(()=>{
+  const lines=[
+    {cls:'tp',pre:'',txt:'[root@faux3r ~]# ',nopre:true,cmd:'nmap --ghost --stealth -sV CURRENT_HOST'},
+    {cls:'to',txt:'Initiating FAUX3R ghost scan v4.1 ...'},
+    {cls:'to',txt:'PORT      STATE  SERVICE        VERSION'},
+    {cls:'tw',txt:'22/tcp    open   ssh            OpenSSH 8.9p1'},
+    {cls:'tw',txt:'443/tcp   open   https          nginx/1.25.3'},
+    {cls:'to',txt:'8443/tcp  open   https-alt      [UNKNOWN]'},
+    {cls:'tp',nopre:true,txt:'[root@faux3r ~]# ',cmd:'inject --payload phantom_shell.so --target kernel'},
+    {cls:'to',txt:'Locating kernel symbol table  ...'},
+    {cls:'to',txt:'Patching __sys_call_table at 0xffff8a3c0000 ...'},
+    {cls:'td',txt:'✓ ROOTKIT INSTALLED — PERSISTENCE LAYER ACTIVE'},
+    {cls:'tp',nopre:true,txt:'[root@faux3r ~]# ',cmd:'harvest --mode full --silent --exfil covert-dns'},
+    {cls:'to',txt:'Scraping /proc/mem  ...  14.7 GB staged'},
+    {cls:'to',txt:'Intercepting keystrokes via eBPF tracepoint ...'},
+    {cls:'td',txt:'✓ EXFILTRATION COMPLETE — ALL YOUR DATA BELONG TO US'},
+  ];
+  const el=document.getElementById('term-out');
+  let li=0;
+  function addLine(l,cb){
+    const row=document.createElement('div');row.className='tl-row';
+    if(l.nopre){
+      const p=document.createElement('span');p.className='tp';p.textContent=l.txt;row.appendChild(p);
+      const c=document.createElement('span');c.className='tc';row.appendChild(c);el.appendChild(row);
+      let i=0;const iv=setInterval(()=>{c.textContent=l.cmd.substring(0,++i);if(i>=l.cmd.length){clearInterval(iv);cb&&cb();}},20+Math.random()*12);
+    } else {
+      const s=document.createElement('span');s.className=l.cls;row.appendChild(s);el.appendChild(row);
+      let i=0;const iv=setInterval(()=>{s.textContent=l.txt.substring(0,++i);if(i>=l.txt.length){clearInterval(iv);cb&&cb();}},14+Math.random()*10);
+    }
+  }
+  function next(){
+    if(li>=lines.length){const c=document.createElement('span');c.className='tcur';el.lastChild.appendChild(c);return;}
+    const delay=li===0?400:(lines[li-1].nopre?200:70);
+    setTimeout(()=>{addLine(lines[li++],next);},delay);
+  }
+  next();
+})();
+
+/* ── STAT COUNTERS ─────────────────────────────────── */
+function animN(id,target,suf,dur){
+  const el=document.getElementById(id);let s=null;
+  (function step(ts){if(!s)s=ts;const p=Math.min((ts-s)/dur,1);
+    const e=1-Math.pow(1-p,3);el.textContent=Math.floor(e*target).toLocaleString()+(suf||'');
+    if(p<1)requestAnimationFrame(step);})(performance.now());
+}
+addEventListener('load',()=>{setTimeout(()=>{animN('st1',14831,'',2400);animN('st2',9427,' TB',2000);},700);});
+
+/* ── LIVE FEED ──────────────────────────────────────── */
+(()=>{
+  const rows=[
+    ['Kernel rootkit deployed on','DE-BER-0x44f2','b'],
+    ['Credential dump from','US-NYC-0xb813','h'],
+    ['Camera hijacked:','JP-TKY-0x9c01','b'],
+    ['VPN bypass at','RU-MOW-0x2d77','w'],
+    ['Firmware implant in','CN-SHA-0xef39','b'],
+    ['Biometric exfil from','UK-LON-0x5a6c','h'],
+    ['Zero-day triggered at','FR-PAR-0x1f82','b'],
+    ['DNS cache poisoned at','BR-SAO-0x7b4e','w'],
+    ['Satellite uplink intercepted:','ORBIT-GEO-0x003','b'],
+    ['Neural bypass at','KR-SEO-0xc290','h'],
+    ['Memory scrape PID 0x00:','AU-SYD-0x8812','w'],
+    ['TLS cert forged for','SG-SIN-0xd441','b'],
+    ['SSH hijacked on','IN-MUM-0xa339','h'],
+    ['BIOS implant in','ZA-CPT-0x6610','b'],
+  ];
+  const grid=document.getElementById('feed-grid');
+  const labels={b:'BREACH',h:'HARVEST',w:'WARN'};
+  const cols={b:'re',h:'hi',w:'or'};
+  function ts(){const d=new Date();return[d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':');}
+  function add(){
+    const [action,node,type]=rows[Math.floor(Math.random()*rows.length)];
+    const el=document.createElement('div');el.className='fe';
+    el.innerHTML=`<span class="fe-ts">${ts()}</span><span class="fe-body">${action} <span class="${cols[type]}">${node}</span></span><span class="fe-tag ${type}">${labels[type]}</span>`;
+    grid.insertBefore(el,grid.firstChild);
+    if(grid.children.length>6)grid.removeChild(grid.lastChild);
+  }
+  for(let i=0;i<4;i++)add();
+  setInterval(add,1700+Math.random()*1100);
+})();
+
+/* ── SCROLL REVEAL ──────────────────────────────────── */
+(()=>{
+  const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('on');obs.unobserve(e.target);}}),{threshold:.1});
+  document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+})();
+
+/* ── SCARE FLASH ────────────────────────────────────── */
+(()=>{
+  const ov=document.getElementById('scare');
+  function flash(){ov.classList.add('on');setTimeout(()=>ov.classList.remove('on'),480);}
+  setTimeout(()=>{flash();setInterval(()=>{if(Math.random()>.52)flash();},24000);},10000);
+  document.addEventListener('mouseleave',flash);
+})();
+</script>
+</body>
+</html>

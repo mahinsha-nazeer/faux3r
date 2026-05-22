@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FAUX3R — YOU HAVE BEEN WATCHED</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --blood: #8b0000;
+      --blood-bright: #cc0000;
+      --acid: #00ff41;
+      --acid-dim: #003b0f;
+      --void: #000000;
+      --bone: #c8b89a;
+      --rust: #4a1010;
+      --glitch1: #ff003c;
+      --glitch2: #00f0ff;
+    }
+
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      width: 100%; height: 100%;
+      background: #000;
+      color: var(--acid);
+      font-family: 'Share Tech Mono', monospace;
+      overflow-x: hidden;
+      cursor: crosshair;
+    }
+
+    /* ── NOISE OVERLAY ──────────────────────────────── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 9999;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      background-size: 128px;
+      animation: flicker 0.08s infinite;
+    }
+
+    @keyframes flicker {
+      0%,100%  { opacity: 1; }
+      50%      { opacity: 0.92; }
+      25%,75%  { opacity: 0.97; }
+    }
+
+    /* ── SCANLINES ──────────────────────────────────── */
+    body::after {
+      content: '';
+      position: fixed; inset: 0; z-index: 9998;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.18) 2px,
+        rgba(0,0,0,0.18) 4px
+      );
+    }
+
+    /* ── CANVAS (RAIN) ──────────────────────────────── */
+    #rain {
+      position: fixed; inset: 0; z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ── BLOOD DRIP ─────────────────────────────────── */
+    .drip-bar {
+      position: fixed; top: 0; left: 0; right: 0;
+      height: 6px;
+      background: var(--blood-bright);
+      box-shadow: 0 0 20px var(--blood-bright), 0 0 60px var(--blood);
+      z-index: 100;
+      animation: bleed-pulse 2s ease-in-out infinite;
+    }
+    .drip-bar::after {
+      content: '';
+      position: absolute;
+      top: 6px; left: 0; right: 0;
+      height: 80px;
+      background: linear-gradient(to bottom, var(--blood-bright), transparent);
+      animation: drip-down 3s ease-in-out infinite alternate;
+    }
+    @keyframes bleed-pulse {
+      0%,100% { box-shadow: 0 0 20px #cc0000, 0 0 60px #8b0000; }
+      50%      { box-shadow: 0 0 40px #ff0000, 0 0 100px #cc0000; }
+    }
+    @keyframes drip-down {
+      0%   { opacity: 0.6; transform: scaleY(0.6); }
+      100% { opacity: 0.9; transform: scaleY(1.4); }
+    }
+
+    /* ── WRAPPER ────────────────────────────────────── */
+    .wrapper {
+      position: relative; z-index: 10;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center;
+    }
+
+    /* ── HERO ───────────────────────────────────────── */
+    .hero {
+      width: 100%; max-width: 1100px;
+      padding: 80px 24px 40px;
+      display: flex; flex-direction: column;
+      align-items: center; gap: 28px;
+    }
+
+    /* ── WARNING BADGE ──────────────────────────────── */
+    .warning-badge {
+      font-size: .72rem;
+      letter-spacing: .3em;
+      color: var(--blood-bright);
+      border: 1px solid var(--blood);
+      padding: 5px 18px;
+      text-transform: uppercase;
+      animation: badge-blink 1.4s step-start infinite;
+    }
+    @keyframes badge-blink {
+      0%,100% { opacity: 1; border-color: var(--blood-bright); }
+      50%      { opacity: 0.4; border-color: #500; }
+    }
+
+    /* ── SKULL ──────────────────────────────────────── */
+    .skull-wrap {
+      position: relative; width: 180px; height: 180px;
+      filter: drop-shadow(0 0 24px var(--blood)) drop-shadow(0 0 60px rgba(200,0,0,.4));
+      animation: skull-float 4s ease-in-out infinite;
+    }
+    @keyframes skull-float {
+      0%,100% { transform: translateY(0) rotate(-1deg); }
+      50%      { transform: translateY(-14px) rotate(1deg); }
+    }
+    .skull-wrap svg { width: 100%; height: 100%; }
+
+    /* eye glow animation */
+    .eye-left, .eye-right { animation: eye-burn 2.6s ease-in-out infinite; }
+    .eye-right             { animation-delay: 0.4s; }
+    @keyframes eye-burn {
+      0%,100% { fill: var(--blood-bright); filter: brightness(1); }
+      50%      { fill: #ff6600; filter: brightness(2.5); }
+    }
+
+    /* ── GLITCH TITLE ───────────────────────────────── */
+    .glitch-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2.8rem, 9vw, 7rem);
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      color: #fff;
+      position: relative;
+      line-height: 1;
+      text-shadow:
+        0 0 10px var(--acid),
+        0 0 30px var(--acid),
+        0 0 80px rgba(0,255,65,.4);
+      animation: glitch-text 3.5s infinite;
+    }
+    .glitch-title::before,
+    .glitch-title::after {
+      content: attr(data-text);
+      position: absolute; top: 0; left: 0;
+      width: 100%; height: 100%;
+    }
+    .glitch-title::before {
+      color: var(--glitch1);
+      clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+      animation: glitch-before 3.5s infinite;
+    }
+    .glitch-title::after {
+      color: var(--glitch2);
+      clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+      animation: glitch-after 3.5s infinite;
+    }
+    @keyframes glitch-text {
+      0%,90%,100% { transform: none; }
+      92%          { transform: skewX(-3deg); }
+      94%          { transform: skewX(3deg) translate(2px); }
+      96%          { transform: skewX(-1deg); }
+    }
+    @keyframes glitch-before {
+      0%,90%,100% { transform: none; opacity: 0; }
+      91%          { transform: translate(-4px, 2px); opacity: 0.8; }
+      93%          { transform: translate(4px, -2px); opacity: 0.6; }
+      95%          { transform: translate(-2px); opacity: 0.7; }
+    }
+    @keyframes glitch-after {
+      0%,90%,100% { transform: none; opacity: 0; }
+      92%          { transform: translate(4px, -2px); opacity: 0.7; }
+      94%          { transform: translate(-4px, 2px); opacity: 0.9; }
+      96%          { transform: translate(2px); opacity: 0.5; }
+    }
+
+    /* ── TAGLINE ────────────────────────────────────── */
+    .tagline {
+      font-size: clamp(.8rem, 2.2vw, 1.1rem);
+      color: var(--blood-bright);
+      letter-spacing: .25em;
+      text-transform: uppercase;
+      text-align: center;
+      text-shadow: 0 0 12px var(--blood);
+    }
+
+    /* ── TERMINAL BLOCK ─────────────────────────────── */
+    .terminal {
+      width: 100%; max-width: 720px;
+      background: rgba(0,15,0,0.85);
+      border: 1px solid #0f3b0f;
+      border-top: 3px solid var(--acid);
+      padding: 20px 24px;
+      position: relative;
+      box-shadow: 0 0 40px rgba(0,255,65,.08), inset 0 0 60px rgba(0,0,0,.6);
+    }
+    .terminal-bar {
+      position: absolute; top: -22px; left: 0; right: 0;
+      display: flex; gap: 7px;
+      padding: 4px 10px;
+      background: #0a0a0a;
+      border: 1px solid #1a1a1a;
+    }
+    .t-dot {
+      width: 11px; height: 11px;
+      border-radius: 50%;
+      background: var(--blood-bright);
+      box-shadow: 0 0 8px var(--blood);
+    }
+    .t-dot:nth-child(2) { background: #ff8c00; box-shadow: 0 0 8px #ff6000; }
+    .t-dot:nth-child(3) { background: #00aa00; box-shadow: 0 0 8px #00ff00; }
+    .term-line {
+      font-size: .82rem;
+      line-height: 1.9;
+      color: var(--acid);
+    }
+    .term-line .prompt { color: var(--blood-bright); }
+    .term-line .dim    { color: #3a6b3a; }
+    .term-line .warn   { color: #ff8c00; }
+    .term-line .danger { color: var(--blood-bright); font-weight: bold; }
+    .cursor-blink {
+      display: inline-block;
+      width: 9px; height: 1.1em;
+      background: var(--acid);
+      vertical-align: text-bottom;
+      animation: cur 0.9s step-start infinite;
+    }
+    @keyframes cur { 50% { opacity: 0; } }
+
+    /* ── STAT GRID ──────────────────────────────────── */
+    .stat-grid {
+      width: 100%; max-width: 900px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 16px;
+      padding: 0 24px;
+    }
+    .stat-card {
+      border: 1px solid var(--blood);
+      background: rgba(60,0,0,.12);
+      padding: 18px 16px;
+      position: relative;
+      overflow: hidden;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute; top: 0; left: -100%;
+      width: 60%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(255,0,60,.07), transparent);
+      animation: sweep 4s ease-in-out infinite;
+    }
+    @keyframes sweep { 0%,100% { left: -100%; } 50% { left: 160%; } }
+    .stat-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 30px rgba(200,0,0,.3);
+    }
+    .stat-label {
+      font-size: .65rem;
+      letter-spacing: .2em;
+      color: var(--blood-bright);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .stat-value {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 0 12px var(--acid);
+    }
+    .stat-sub {
+      font-size: .7rem;
+      color: #3a6b3a;
+      margin-top: 3px;
+    }
+
+    /* ── SCORPION SECTION ───────────────────────────── */
+    .scorpion-section {
+      width: 100%; max-width: 1100px;
+      padding: 40px 24px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 40px;
+      align-items: center;
+    }
+    @media (max-width: 700px) {
+      .scorpion-section { grid-template-columns: 1fr; text-align: center; }
+      .scorpion-svg-wrap { margin: auto; }
+    }
+    .scorpion-svg-wrap {
+      width: 260px; height: 260px;
+      position: relative;
+      filter: drop-shadow(0 0 20px var(--acid)) drop-shadow(0 0 50px rgba(0,255,65,.3));
+      animation: scorpion-pulse 3s ease-in-out infinite;
+    }
+    @keyframes scorpion-pulse {
+      0%,100% { filter: drop-shadow(0 0 20px var(--acid)) drop-shadow(0 0 50px rgba(0,255,65,.3)); }
+      50%      { filter: drop-shadow(0 0 40px var(--acid)) drop-shadow(0 0 90px rgba(0,255,65,.6)); }
+    }
+    .scorpion-svg-wrap svg { width: 100%; height: 100%; }
+
+    .scorpion-text h2 {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.2rem, 3.5vw, 2rem);
+      color: var(--acid);
+      margin-bottom: 14px;
+      letter-spacing: .08em;
+    }
+    .scorpion-text p {
+      font-size: .88rem;
+      line-height: 1.85;
+      color: #5a8a5a;
+      margin-bottom: 10px;
+    }
+    .scorpion-text p span { color: var(--acid); }
+
+    /* ── PROGRESS BARS ──────────────────────────────── */
+    .progress-list { display: flex; flex-direction: column; gap: 12px; margin-top: 20px; }
+    .prog-item label {
+      display: flex; justify-content: space-between;
+      font-size: .72rem; letter-spacing: .15em;
+      color: var(--blood-bright); margin-bottom: 4px;
+    }
+    .prog-bar-bg {
+      height: 6px; background: #0a0a0a;
+      border: 1px solid #1a0000;
+      overflow: hidden;
+    }
+    .prog-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--blood), var(--blood-bright));
+      box-shadow: 0 0 10px var(--blood-bright);
+      animation: prog-grow 1.5s ease-out forwards;
+      transform-origin: left;
+    }
+    @keyframes prog-grow { from { width: 0; } }
+
+    /* ── THREAT FEED ────────────────────────────────── */
+    .threat-feed {
+      width: 100%; max-width: 720px;
+      padding: 0 24px 40px;
+    }
+    .feed-header {
+      font-family: 'Orbitron', sans-serif;
+      font-size: .75rem;
+      letter-spacing: .3em;
+      color: var(--blood-bright);
+      border-bottom: 1px solid #300;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+      text-transform: uppercase;
+    }
+    .feed-item {
+      display: flex; gap: 14px;
+      padding: 9px 0;
+      border-bottom: 1px solid #0d1a0d;
+      font-size: .78rem;
+      line-height: 1.5;
+      animation: fade-in-row .4s ease-out both;
+    }
+    @keyframes fade-in-row { from { opacity:0; transform:translateX(-8px); } }
+    .feed-time { color: #2d4d2d; min-width: 80px; }
+    .feed-msg  { color: #7aad7a; }
+    .feed-msg .hi { color: var(--acid); }
+    .feed-msg .re { color: var(--blood-bright); }
+
+    /* ── FOOTER ─────────────────────────────────────── */
+    footer {
+      width: 100%; max-width: 1100px;
+      padding: 30px 24px;
+      text-align: center;
+      border-top: 1px solid #1a0000;
+      color: #2a2a2a;
+      font-size: .7rem;
+      letter-spacing: .2em;
+    }
+    footer span { color: var(--blood); }
+
+    /* ── MOBILE TWEAKS ──────────────────────────────── */
+    @media (max-width: 480px) {
+      .skull-wrap   { width: 130px; height: 130px; }
+      .stat-grid    { grid-template-columns: 1fr 1fr; }
+      .terminal     { font-size: .76rem; }
+    }
+
+    /* ── POPUP SCARE ────────────────────────────────── */
+    #scare-overlay {
+      position: fixed; inset: 0; z-index: 99999;
+      background: #000;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 20px;
+      opacity: 0; pointer-events: none;
+      transition: opacity .05s;
+    }
+    #scare-overlay.active { opacity: 1; pointer-events: all; }
+    #scare-overlay svg    { width: clamp(160px, 40vw, 320px); }
+    #scare-text {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.4rem, 5vw, 2.8rem);
+      color: var(--blood-bright);
+      letter-spacing: .1em;
+      text-shadow: 0 0 40px var(--blood);
+      animation: glitch-text 0.2s infinite;
+    }
+
+    /* ── CORNER EYES ────────────────────────────────── */
+    .corner-eye {
+      position: fixed;
+      width: 60px; height: 60px;
+      z-index: 500;
+      animation: eye-wander 6s ease-in-out infinite;
+    }
+    .corner-eye.tl { top: 20px; left: 20px; }
+    .corner-eye.br { bottom: 20px; right: 20px; animation-delay: -3s; }
+    @keyframes eye-wander {
+      0%,100% { transform: scale(1) rotate(0deg); opacity: .6; }
+      50%      { transform: scale(1.2) rotate(15deg); opacity: 1; }
+    }
+
+    /* ── HEX BACKGROUND PATTERN ─────────────────────── */
+    .hex-bg {
+      position: fixed; inset: 0; z-index: 1;
+      pointer-events: none;
+      background-image:
+        repeating-linear-gradient(
+          60deg,
+          transparent,
+          transparent 30px,
+          rgba(0,255,65,.015) 30px,
+          rgba(0,255,65,.015) 31px
+        ),
+        repeating-linear-gradient(
+          -60deg,
+          transparent,
+          transparent 30px,
+          rgba(0,255,65,.015) 30px,
+          rgba(0,255,65,.015) 31px
+        );
+    }
+  </style>
+</head>
+<body>
+
+  <div class="drip-bar"></div>
+  <canvas id="rain"></canvas>
+  <div class="hex-bg"></div>
+
+  <!-- Scare overlay (triggered by timeout) -->
+  <div id="scare-overlay">
+    <!-- Screaming skull placeholder -->
+    <svg viewBox="0 0 200 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="100" cy="90" rx="70" ry="75" fill="#1a0000" stroke="#cc0000" stroke-width="2"/>
+      <ellipse cx="72"  cy="80" rx="20" ry="22" fill="#cc0000" opacity=".9"/>
+      <ellipse cx="128" cy="80" rx="20" ry="22" fill="#cc0000" opacity=".9"/>
+      <ellipse cx="72"  cy="80" rx="9"  ry="10" fill="#000"/>
+      <ellipse cx="128" cy="80" rx="9"  ry="10" fill="#000"/>
+      <rect x="60" y="155" width="14" height="28" rx="4" fill="#1a0000" stroke="#cc0000" stroke-width="1.5"/>
+      <rect x="82" y="152" width="14" height="32" rx="4" fill="#1a0000" stroke="#cc0000" stroke-width="1.5"/>
+      <rect x="104" y="152" width="14" height="32" rx="4" fill="#1a0000" stroke="#cc0000" stroke-width="1.5"/>
+      <rect x="126" y="155" width="14" height="28" rx="4" fill="#1a0000" stroke="#cc0000" stroke-width="1.5"/>
+      <path d="M40 130 Q100 180 160 130" stroke="#cc0000" stroke-width="2.5" fill="none"/>
+      <path d="M85 120 Q100 135 115 120" stroke="#8b0000" stroke-width="2" fill="none"/>
+      <!-- cracks -->
+      <path d="M100 15 L95 50 L105 70" stroke="#cc0000" stroke-width="1.2" fill="none" opacity=".7"/>
+      <path d="M65 25 L72 55" stroke="#8b0000" stroke-width="1" fill="none" opacity=".5"/>
+    </svg>
+    <div id="scare-text">⚠ YOUR SOUL IS MINE ⚠</div>
+  </div>
+
+  <!-- Corner watching eyes -->
+  <svg class="corner-eye tl" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="30" cy="30" rx="28" ry="18" fill="#0a0000" stroke="#8b0000" stroke-width="2"/>
+    <ellipse cx="30" cy="30" rx="12" ry="12" fill="#cc0000"/>
+    <ellipse cx="30" cy="30" rx="6"  ry="6"  fill="#000"/>
+    <ellipse cx="27" cy="27" rx="2"  ry="2"  fill="#fff" opacity=".6"/>
+  </svg>
+  <svg class="corner-eye br" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+    <ellipse cx="30" cy="30" rx="28" ry="18" fill="#0a0000" stroke="#8b0000" stroke-width="2"/>
+    <ellipse cx="30" cy="30" rx="12" ry="12" fill="#cc0000"/>
+    <ellipse cx="30" cy="30" rx="6"  ry="6"  fill="#000"/>
+    <ellipse cx="27" cy="27" rx="2"  ry="2"  fill="#fff" opacity=".6"/>
+  </svg>
+
+  <div class="wrapper">
+    <section class="hero">
+
+      <!-- Badge -->
+      <div class="warning-badge">⚠ CLASSIFIED SYSTEM — UNAUTHORIZED ACCESS DETECTED ⚠</div>
+
+      <!-- Skull -->
+      <div class="skull-wrap" id="mainSkull">
+        <svg viewBox="0 0 200 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- head -->
+          <ellipse cx="100" cy="88" rx="72" ry="76" fill="#0d0000"/>
+          <ellipse cx="100" cy="88" rx="68" ry="72" fill="#140000" stroke="#8b0000" stroke-width="1.5"/>
+          <!-- cracks -->
+          <path d="M100 16 L94 52 L108 72 L98 92" stroke="#cc0000" stroke-width="1.5" fill="none" opacity=".6"/>
+          <path d="M62 28 L70 58 L60 75" stroke="#8b0000" stroke-width="1" fill="none" opacity=".4"/>
+          <path d="M138 30 L130 62" stroke="#8b0000" stroke-width="1" fill="none" opacity=".4"/>
+          <!-- eye sockets -->
+          <ellipse cx="70" cy="82" rx="22" ry="25" fill="#000"/>
+          <ellipse cx="130" cy="82" rx="22" ry="25" fill="#000"/>
+          <!-- pupils glow -->
+          <ellipse cx="70" cy="82" rx="12" ry="14" class="eye-left"/>
+          <ellipse cx="130" cy="82" rx="12" ry="14" class="eye-right"/>
+          <!-- tiny dark centres -->
+          <ellipse cx="70" cy="82" rx="5" ry="6" fill="#000" opacity=".8"/>
+          <ellipse cx="130" cy="82" rx="5" ry="6" fill="#000" opacity=".8"/>
+          <!-- nose -->
+          <path d="M94 108 L100 120 L106 108 Q100 104 94 108Z" fill="#000"/>
+          <path d="M94 108 Q100 116 106 108" stroke="#4a0000" stroke-width="1" fill="none"/>
+          <!-- jaw -->
+          <path d="M32 138 Q100 188 168 138" stroke="#8b0000" stroke-width="2" fill="none"/>
+          <!-- teeth -->
+          <rect x="58"  y="150" width="13" height="28" rx="3" fill="#0d0000" stroke="#cc0000" stroke-width="1.2"/>
+          <rect x="78"  y="147" width="14" height="33" rx="3" fill="#0d0000" stroke="#cc0000" stroke-width="1.2"/>
+          <rect x="100" y="147" width="14" height="33" rx="3" fill="#0d0000" stroke="#cc0000" stroke-width="1.2"/>
+          <rect x="121" y="150" width="13" height="28" rx="3" fill="#0d0000" stroke="#cc0000" stroke-width="1.2"/>
+          <!-- blood drips from teeth -->
+          <path d="M65 178 Q64 192 66 200" stroke="#cc0000" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M85 180 Q84 196 86 206" stroke="#8b0000" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M107 180 Q108 194 107 204" stroke="#cc0000" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <!-- Title -->
+      <h1 class="glitch-title" data-text="FAUX3R">FAUX3R</h1>
+
+      <!-- Tagline -->
+      <p class="tagline">We were here before you arrived. We will remain after you leave.</p>
+
+      <!-- Terminal -->
+      <div class="terminal">
+        <div class="terminal-bar">
+          <div class="t-dot"></div><div class="t-dot"></div><div class="t-dot"></div>
+          <span style="font-size:.65rem;color:#333;margin-left:8px;letter-spacing:.1em">root@faux3r:~</span>
+        </div>
+        <div id="term-output"></div>
+      </div>
+
+    </section>
+
+    <!-- Stats -->
+    <div class="stat-grid" id="stats">
+      <div class="stat-card">
+        <div class="stat-label">Systems Breached</div>
+        <div class="stat-value" id="s1">0</div>
+        <div class="stat-sub">across 47 nations</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Data Extracted</div>
+        <div class="stat-value" id="s2">0</div>
+        <div class="stat-sub">terabytes total</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active Implants</div>
+        <div class="stat-value" id="s3">0</div>
+        <div class="stat-sub">undetected</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Uptime</div>
+        <div class="stat-value" id="s4">∞</div>
+        <div class="stat-sub">years operational</div>
+      </div>
+    </div>
+
+    <!-- Scorpion section -->
+    <section class="scorpion-section">
+      <div class="scorpion-svg-wrap">
+        <svg viewBox="0 0 260 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- body segments -->
+          <ellipse cx="130" cy="145" rx="28" ry="22" fill="#0a1a00" stroke="#00ff41" stroke-width="1.5"/>
+          <ellipse cx="130" cy="118" rx="24" ry="18" fill="#0a1a00" stroke="#00dd38" stroke-width="1.5"/>
+          <ellipse cx="130" cy="95"  rx="20" ry="15" fill="#0a1a00" stroke="#00cc30" stroke-width="1.5"/>
+          <!-- head -->
+          <ellipse cx="130" cy="74"  rx="18" ry="14" fill="#0a1a00" stroke="#00ff41" stroke-width="2"/>
+          <!-- eyes -->
+          <circle cx="123" cy="70" r="4" fill="#00ff41" opacity=".9"/>
+          <circle cx="137" cy="70" r="4" fill="#00ff41" opacity=".9"/>
+          <circle cx="123" cy="70" r="2" fill="#000"/>
+          <circle cx="137" cy="70" r="2" fill="#000"/>
+          <!-- pincers left -->
+          <path d="M112 80 C90 70 75 55 65 45" stroke="#00ff41" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M65 45 C55 38 48 42 50 50" stroke="#00cc30" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M65 45 C60 35 55 38 58 46" stroke="#00cc30" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <!-- pincers right -->
+          <path d="M148 80 C170 70 185 55 195 45" stroke="#00ff41" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M195 45 C205 38 212 42 210 50" stroke="#00cc30" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M195 45 C200 35 205 38 202 46" stroke="#00cc30" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <!-- legs left -->
+          <path d="M115 98 C90 85 75 90 60 82"  stroke="#009920" stroke-width="1.8" fill="none"/>
+          <path d="M115 110 C88 100 72 108 58 102" stroke="#009920" stroke-width="1.8" fill="none"/>
+          <path d="M115 122 C88 116 70 126 55 122" stroke="#009920" stroke-width="1.8" fill="none"/>
+          <path d="M115 134 C88 132 72 144 58 142" stroke="#009920" stroke-width="1.8" fill="none"/>
+          <!-- legs right -->
+          <path d="M145 98 C170 85 185 90 200 82"  stroke="#009920" stroke-width="1.8" fill="none"/>
+          <path d="M145 110 C172 100 188 108 202 102" stroke="#009920" stroke-width="1.8" fill="none"/>
+          <path d="M145 122 C172 116 190 126 205 122" stroke="#009920" stroke-width="1.8" fill="none"/>
+          <path d="M145 134 C172 132 188 144 202 142" stroke="#009920" stroke-width="1.8" fill="none"/>
+          <!-- tail segments -->
+          <ellipse cx="130" cy="170" rx="20" ry="14" fill="#0a1a00" stroke="#00dd38" stroke-width="1.5"/>
+          <ellipse cx="130" cy="192" rx="16" ry="12" fill="#0a1a00" stroke="#00cc30" stroke-width="1.5"/>
+          <ellipse cx="130" cy="211" rx="12" ry="10" fill="#0a1a00" stroke="#00aa28" stroke-width="1.5"/>
+          <!-- tail curve -->
+          <path d="M130 221 C130 230 150 238 165 232 C180 226 185 210 175 200" stroke="#00ff41" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <!-- stinger -->
+          <path d="M175 200 C170 190 178 183 183 175" stroke="#00ff41" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M183 175 L188 163" stroke="#00ff41" stroke-width="3.5" stroke-linecap="round"/>
+          <!-- venom drip -->
+          <circle cx="188" cy="161" r="4" fill="#00ff41" opacity=".8"/>
+          <path d="M188 165 Q187 174 189 178" stroke="#00ff41" stroke-width="2" fill="none" opacity=".5"/>
+        </svg>
+      </div>
+
+      <div class="scorpion-text">
+        <h2>VENOMOUS BY DESIGN</h2>
+        <p>
+          <span>FAUX3R</span> operates in the shadows of every network.
+          Our systems inject, persist, and <span>silently harvest</span> without leaving
+          a traceable footprint in standard logs.
+        </p>
+        <p>
+          Every packet you send passes through our <span>poisoned relay nodes</span>.
+          Every credential you type is mirrored to an undisclosed vault.
+          Every device in range is catalogued.
+        </p>
+        <div class="progress-list">
+          <div class="prog-item">
+            <label><span>KERNEL INFILTRATION</span><span>97%</span></label>
+            <div class="prog-bar-bg"><div class="prog-bar-fill" style="width:97%"></div></div>
+          </div>
+          <div class="prog-item">
+            <label><span>MEMORY EXFILTRATION</span><span>84%</span></label>
+            <div class="prog-bar-bg"><div class="prog-bar-fill" style="width:84%; animation-delay:.3s"></div></div>
+          </div>
+          <div class="prog-item">
+            <label><span>IDENTITY HARVEST</span><span>100%</span></label>
+            <div class="prog-bar-bg"><div class="prog-bar-fill" style="width:100%; animation-delay:.6s; background:linear-gradient(90deg,#8b0000,#ff0000)"></div></div>
+          </div>
+          <div class="prog-item">
+            <label><span>PERSISTENCE LAYER</span><span>∞</span></label>
+            <div class="prog-bar-bg"><div class="prog-bar-fill" style="width:100%; animation-delay:.9s; background:linear-gradient(90deg,#003b0f,#00ff41)"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Threat Feed -->
+    <div class="threat-feed">
+      <div class="feed-header">⬤ LIVE INTRUSION FEED — REAL TIME</div>
+      <div id="feed-container"></div>
+    </div>
+
+    <footer>
+      <span>FAUX3R</span> — GHOST PROTOCOL ACTIVE &nbsp;|&nbsp; ALL CONNECTIONS MONITORED &nbsp;|&nbsp;
+      YOUR IP HAS BEEN LOGGED &nbsp;|&nbsp; <span>{{ NO ESCAPE }}</span>
+    </footer>
+  </div>
+
+  <script>
+  /* ── MATRIX RAIN ────────────────────────────────────── */
+  (function() {
+    const canvas = document.getElementById('rain');
+    const ctx    = canvas.getContext('2d');
+    let W, H, cols, drops;
+    const CHARS  = '01アイウエオカキクケコサシスセソタチツテトナニヌネノ死恐怖ФЖЯ∂∇∞≠≤≥☠⚡';
+
+    function init() {
+      W = canvas.width  = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      cols  = Math.floor(W / 18);
+      drops = Array.from({length: cols}, () => Math.random() * -60);
+    }
+    init();
+    window.addEventListener('resize', init);
+
+    let frame = 0;
+    function draw() {
+      frame++;
+      ctx.fillStyle = 'rgba(0,0,0,0.055)';
+      ctx.fillRect(0, 0, W, H);
+
+      for (let i = 0; i < cols; i++) {
+        const ch   = CHARS[Math.floor(Math.random() * CHARS.length)];
+        const x    = i * 18;
+        const y    = drops[i] * 18;
+        const lead = drops[i] === Math.floor(drops[i]);
+
+        if (lead) {
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = '#00ff41';
+          ctx.shadowBlur  = 12;
+        } else if (Math.random() > 0.96) {
+          ctx.fillStyle = '#cc0000';
+          ctx.shadowColor = '#8b0000';
+          ctx.shadowBlur  = 8;
+        } else {
+          ctx.fillStyle = '#00ff41';
+          ctx.shadowColor = 'transparent';
+          ctx.shadowBlur  = 0;
+        }
+
+        ctx.font = '15px monospace';
+        ctx.fillText(ch, x, y);
+        ctx.shadowBlur = 0;
+
+        if (y > H && Math.random() > 0.975) drops[i] = 0;
+        drops[i] += 0.5;
+      }
+      requestAnimationFrame(draw);
+    }
+    draw();
+  })();
+
+  /* ── TYPEWRITER TERMINAL ───────────────────────────── */
+  (function() {
+    const lines = [
+      {t:'prompt', s:'[root@faux3r ~]# ', m:'scan --target ' + (navigator.userAgent.split(' ').pop().substring(0,20))},
+      {t:'dim',    s:'',                  m:'> Probing network topology...'},
+      {t:'warn',   s:'',                  m:'> 3 open ports discovered: 22, 443, 8443'},
+      {t:'prompt', s:'[root@faux3r ~]# ', m:'inject --module phantom_shell'},
+      {t:'dim',    s:'',                  m:'> Uploading payload... 100%'},
+      {t:'danger', s:'',                  m:'> PERSISTENCE ACHIEVED — YOU CANNOT REMOVE US'},
+      {t:'prompt', s:'[root@faux3r ~]# ', m:'harvest --data credentials,cookies,keylog'},
+      {t:'dim',    s:'',                  m:'> Exfiltrating 14.7 GB via covert channel...'},
+      {t:'danger', s:'',                  m:'> TRANSFER COMPLETE — WE HAVE EVERYTHING'},
+      {t:'prompt', s:'[root@faux3r ~]# ', m:'ghost --mode silent --target YOU<span class="cursor-blink"></span>'},
+    ];
+
+    const out = document.getElementById('term-output');
+    let li = 0, ci = 0;
+    let lineEl = null;
+
+    function nextLine() {
+      if (li >= lines.length) return;
+      const l = lines[li];
+      lineEl = document.createElement('div');
+      lineEl.className = 'term-line';
+      if (l.s) lineEl.innerHTML = `<span class="prompt">${l.s}</span>`;
+      out.appendChild(lineEl);
+      ci = 0;
+      typeChar();
+    }
+
+    function typeChar() {
+      const l = lines[li];
+      if (ci <= l.m.length) {
+        const span = document.createElement('span');
+        span.className = l.t;
+        span.innerHTML = l.m.substring(0, ci);
+        if (lineEl.querySelector('span.' + l.t)) {
+          lineEl.querySelector('span.' + l.t).replaceWith(span);
+        } else {
+          lineEl.appendChild(span);
+        }
+        ci++;
+        setTimeout(typeChar, 28 + Math.random() * 30);
+      } else {
+        li++;
+        setTimeout(nextLine, 220);
+      }
+    }
+    setTimeout(nextLine, 600);
+  })();
+
+  /* ── ROLLING STATS ──────────────────────────────────── */
+  function animCount(id, target, suffix, dur) {
+    const el  = document.getElementById(id);
+    const step = target / (dur / 16);
+    let cur = 0;
+    const iv = setInterval(() => {
+      cur = Math.min(cur + step, target);
+      el.textContent = Math.floor(cur).toLocaleString() + (suffix||'');
+      if (cur >= target) clearInterval(iv);
+    }, 16);
+  }
+  window.addEventListener('load', () => {
+    setTimeout(() => {
+      animCount('s1', 14831,  '',   2200);
+      animCount('s2', 9427,   ' TB',1800);
+      animCount('s3', 3381,   '',   2000);
+    }, 400);
+  });
+
+  /* ── LIVE THREAT FEED ────────────────────────────────── */
+  (function() {
+    const msgs = [
+      ['Kernel rootkit deployed on', 'DE-BER-0x44f2', 'success'],
+      ['Credential dump extracted from', 'US-CHI-0xb813', 'warn'],
+      ['Camera feed hijacked:', 'JP-TKY-0x9c01', 'success'],
+      ['VPN bypass executed at', 'RU-MOW-0x2d77', 'warn'],
+      ['Firmware implant installed in', 'CN-SHA-0xef39', 'success'],
+      ['Biometric data exfiltrated from', 'UK-LON-0x5a6c', 'danger'],
+      ['Zero-day weaponised against', 'FR-PAR-0x1f82', 'success'],
+      ['DNS cache poisoning active at', 'BR-SAO-0x7b4e', 'warn'],
+      ['Satellite uplink intercepted:', 'ORBIT-GEO-0x003', 'danger'],
+      ['Neural inference bypass at', 'KR-SEO-0xc290', 'success'],
+      ['Memory scraping PID 0x00 on', 'AU-SYD-0x8812', 'warn'],
+    ];
+    const container = document.getElementById('feed-container');
+
+    function addEntry() {
+      const [action, node, lvl] = msgs[Math.floor(Math.random() * msgs.length)];
+      const now  = new Date();
+      const ts   = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+      const el   = document.createElement('div');
+      el.className = 'feed-item';
+      const clz = lvl === 'danger' ? 're' : (lvl === 'success' ? 'hi' : '');
+      el.innerHTML = `
+        <span class="feed-time">${ts}</span>
+        <span class="feed-msg">${action} <span class="${clz}">${node}</span></span>`;
+      container.insertBefore(el, container.firstChild);
+      if (container.children.length > 8) container.removeChild(container.lastChild);
+    }
+    for (let i = 0; i < 5; i++) addEntry();
+    setInterval(addEntry, 1800 + Math.random() * 1200);
+  })();
+
+  /* ── SCARE FLASH ─────────────────────────────────────── */
+  (function() {
+    const overlay = document.getElementById('scare-overlay');
+    function flash() {
+      overlay.classList.add('active');
+      setTimeout(() => overlay.classList.remove('active'), 420);
+    }
+    // First scare after ~9s, then randomly
+    setTimeout(() => {
+      flash();
+      setInterval(() => { if (Math.random() > 0.6) flash(); }, 22000);
+    }, 9000);
+    // Scare on mouse leaving viewport
+    document.addEventListener('mouseleave', flash);
+  })();
+
+  /* ── SKULL MOUSE TRACKING ────────────────────────────── */
+  (function() {
+    const skull = document.getElementById('mainSkull');
+    document.addEventListener('mousemove', (e) => {
+      const cx = window.innerWidth  / 2;
+      const cy = window.innerHeight / 2;
+      const dx = (e.clientX - cx) / cx;
+      const dy = (e.clientY - cy) / cy;
+      skull.style.transform = `rotateY(${dx * 12}deg) rotateX(${-dy * 8}deg)`;
+    });
+  })();
+  </script>
+</body>
+</html>
